@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "xport.h"
+#include "lan.h"
 #include "eaclib/psx/eaclib.h"
 #include "frontend/common/fecars.h"
 #include "frontend/common/fecheats.h"
@@ -463,6 +464,10 @@ void tCarManager::GetStockCar(sint16 carNumber, tCarInfo &carInfo)
         carInfo.fUpgrades = 0;
         carInfo.fCountry = 0;
         carInfo.fViewable = viewable;
+#if USE_NET
+        if (lan_active() && carInfo.fCarClass <= cct_CopCar)
+            carInfo.fAvailable = carInfo.fViewable = carInfo.fPursuitAvailable = 1;
+#endif
         carInfo.fCarIndex = (uint8)carNumber;
     }
     else
@@ -748,7 +753,15 @@ void tListIteratorCar::AdjustPosition(tPlayer atIndex, sint16 direction)
     sint32 firstCar = 0;
     sint32 lastCar;
     if ((fCarListFilter & 0x89) != 0)
+    {
         lastCar = fCarManager->fNumCars;
+#if USE_NET
+        // skip traffic records before indexing the player country table
+        if (lan_active() && (fCarListFilter & (clt_Stock | clt_Pursuit | clt_Cop)))
+            while (lastCar > 0 && fCarManager->fCars[lastCar - 1].fCarClass == cct_TrafficCar)
+                --lastCar;
+#endif
+    }
     else
     {
         firstCar = fCarManager->fNumCars;
@@ -887,6 +900,19 @@ bool tListIteratorCar::ValidCar(tPlayer atIndex, char carNumber)
     }
     tCarInfo *carInfo = &fCarManager->fCars[number];
     sint16 carID = (sint8)carInfo->fCarID;
+#if USE_NET
+    if (lan_active() && (fCarListFilter & (clt_Stock | clt_Pursuit | clt_Cop)))
+    {
+        if (carID < 0 || carID >= 48)
+            return false;
+        if (carInfo->fCarClass == cct_CopCar)
+        {
+            uint8 country = (uint8)frontEnd.carCountry[i][carID];
+            return country < 5 && (carInfo->fCountries & (1u << country)) != 0;
+        }
+        return carInfo->fCarClass < cct_CopCar;
+    }
+#endif
     if (carID < 0 || fCarManager->fViewableCars[carID] == 0)
         return false;
     if (frontEnd.raceType == 1 && carInfo->fPursuitAvailable == 0)

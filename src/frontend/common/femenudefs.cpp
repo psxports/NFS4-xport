@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include "xport.h"
+#include "lan.h"
 #include "eaclib/psx/pad.h"
 #include "frontend/common/feapp.h"
 #include "frontend/common/fecheats.h"
@@ -411,6 +412,13 @@ void MenuExtended::GoToBestOfFive(tMenuCommand &command)
 void MenuExtended::GoToRace(tMenuCommand &command)
 {
     FUNCTION_MARKER(0x8002CC98, "FRONT.BIN");
+#if USE_NET
+    if (lan_active())
+    {
+        LanLobby(command);
+        return;
+    }
+#endif
 
     tDialogMessageString *popUp = &FEApp->messagePopup;
     command.type = kMenu_Command_StartRace;
@@ -975,7 +983,11 @@ tGlobalMenuDefs::tGlobalMenuDefs(void) :
     itemMainTwoPlayerRace(92, &menuTwoPlayer, MenuExtended::SetTwoPlayer, 40, 10),
     itemMainTrophyRoom(94, &menuTrophyRoomSelect, 0, 50, 10),
     itemMainOptions(93, &menuOptions, 0, 60, 10),
-    menuMain(4116, screenMain, 0, 0, 0, 180, static_cast<tMenuItem *>(&itemMainOnePlayerRace), static_cast<tMenuItem *>(&itemMainTwoPlayerRace), static_cast<tMenuItem *>(&itemMainOptions), static_cast<tMenuItem *>(&itemMainTrophyRoom), static_cast<tMenuItem *>(0)),
+    menuMain(4116, screenMain, 0, 0, 0, 180, static_cast<tMenuItem *>(&itemMainOnePlayerRace), static_cast<tMenuItem *>(&itemMainTwoPlayerRace),
+#if USE_NET
+             LanMenuButton(),
+#endif
+             static_cast<tMenuItem *>(&itemMainOptions), static_cast<tMenuItem *>(&itemMainTrophyRoom), static_cast<tMenuItem *>(0)),
     itemTournTrophyRoom(99, &menuTrophyRoom, MenuExtended::GoToTournTrophyRoom, 50, 10),
     itemSETrophyRoom(105, &menuTrophyRoom, MenuExtended::GoToSETrophyRoom, 50, 10),
     menuTrophyRoomSelect(4116, screenMain, 0, 0, 0, 95, static_cast<tMenuItem *>(&itemTournTrophyRoom), static_cast<tMenuItem *>(&itemSETrophyRoom), static_cast<tMenuItem *>(0)),
@@ -990,6 +1002,11 @@ tGlobalMenuDefs::tGlobalMenuDefs(void) :
     itemOnePlayerTournament(99, &menuTournament, MenuExtended::SetTournament, 90, 10),
     itemOnePlayerSpecialEvents(105, &menuSpecialEvent, MenuExtended::SetSpecialEvent, 100, 10),
     menuOnePlayer(4100, screenMain, 0, 0, 0, 181, static_cast<tMenuItem *>(&itemOnePlayerTestDrive), static_cast<tMenuItem *>(&itemOnePlayerSingleRace), static_cast<tMenuItem *>(&itemOnePlayerPursuit), static_cast<tMenuItem *>(&itemOnePlayerTournament), static_cast<tMenuItem *>(&itemOnePlayerSpecialEvents), static_cast<tMenuItem *>(0)),
+#if USE_NET
+    lanRace(114, &menuSkillLevel, MenuExtended::SetTestDrive, 70, 10),
+    lanPursuit(113, &menuSkillLevel, MenuExtended::SetHotPursuit, 80, 10),
+    lanModes(4100, screenMain, 0, 0, 0, 181, static_cast<tMenuItem *>(&lanRace), static_cast<tMenuItem *>(&lanPursuit), static_cast<tMenuItem *>(0)),
+#endif
     itemSingleRaceSolo(108, &menuSingleTrackSelect, MenuExtended::SetSoloRace, 110, 10),
     itemSingleRaceDuel(109, &menuSkillLevel, MenuExtended::SetDuelRace, 120, 10),
     itemSingleRaceFullGrid(111, &menuSkillLevel, MenuExtended::SetFullGrid, 130, 10),

@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "xport.h"
+#include "lan.h"
 #include "eaclib/psx/eaclib.h"
 #include "eaclib/psx/globals.h"
 #include "eaclib/psx/pad.h"
@@ -709,6 +710,10 @@ sint32 Front::Menu(tFront::ProcessingType role)
         sint32 extraMoney = carManager.CheapestCarStockPrice();
         tournamentManager.fMoney = ((tournamentManager.fMoney + extraMoney) + 1);
     }
+#if USE_NET
+    if (lan_active() && role == tFront::kFront_QuitToPostGame)
+        role = tFront::kFront_QuitToGameSetup;
+#endif
     if (role == tFront::kFront_InitialLoad || role == tFront::kFront_QuitToGameSetup)
     {
         if (role == tFront::kFront_InitialLoad)
@@ -857,6 +862,30 @@ void Front::InitOpponentCars(tFEStream &streamData)
 {
     FUNCTION_MARKER(0x800285D0, "FRONT.BIN");
     streamData.numOpponents = 0;
+#if USE_NET
+    if (lan_match)
+    {
+        streamData.carLineup[0].position = (char)(lan_local + 1);
+        for (uint32 slot = 0; slot < lan_grid; ++slot)
+        {
+            if (slot == lan_local)
+                continue;
+            uint32 choice = slot < lan_count ? lan_drivers[slot].choice : (lan_seed + slot) % 12;
+            tCarInfo info;
+            carManager.GetStockCar((sint16)(choice % LAN_CARS), info);
+            tCarLineup &car = streamData.carLineup[++streamData.numOpponents];
+            car.position = (char)(slot + 1);
+            car.isPlayerCar = 0;
+            car.personality = (tPersonalities)(streamData.numOpponents - 1);
+            car.carModel = (tCarModels)info.fCarID;
+            car.carColor = info.fCarClass == cct_CopCar ? 0 : info.fColorOrder[choice / LAN_CARS];
+            car.carUpgrades = 0;
+            carManager.AddCarToIngameList(car.carModel, car.carColor);
+            streamData.totalCars += 2;
+        }
+        return;
+    }
+#endif
     if ((uint8)frontEnd.raceType == 2 || ((uint8)frontEnd.raceType == 0 && (uint8)frontEnd.oppNumber == 2))
     {
         tCarClassType opponentClass = cct_OpenClass;
@@ -1161,6 +1190,10 @@ void Front::InitCopCars(tFEStream &streamData)
         streamData.numCops = 4;
         streamData.numSuperCops = 0;
     }
+#if USE_NET
+    if (lan_match && lan_grid > 2)
+        streamData.numCops = (sint16)(6 - lan_grid);
+#endif
     for (sint16 i = 0; i < streamData.numCops + streamData.numSuperCops; ++i)
     {
         if (i < streamData.numSuperCops)
@@ -1222,7 +1255,11 @@ void Front::InitTrack(tFEStream &streamData)
     {
         trackManager.GetTrack((uint8)frontEnd.track[(uint8)frontEnd.pinkSlipsTrackIndex], streamData.trackInfo);
         streamData.track.fTrackNumber = streamData.trackInfo.fTrackID;
-        if ((uint8)frontEnd.carListType == 1 || (uint8)frontEnd.raceType == 1)
+        if (
+#if USE_NET
+            lan_match ||
+#endif
+            (uint8)frontEnd.carListType == 1 || (uint8)frontEnd.raceType == 1)
         {
             streamData.track.fDirection = (uint8)frontEnd.trackdirection[(uint8)frontEnd.pinkSlipsTrackIndex];
             streamData.track.fMirrored = (uint8)frontEnd.trackmirrored[(uint8)frontEnd.pinkSlipsTrackIndex];
@@ -1422,6 +1459,14 @@ sint32 * Front::AppendOpponentData(sint32 *stream, tFEStream &streamData)
         stream[36] = 0x125;
         stream[37] = streamData.currentCar;
         stream[38] = 0;
+#if USE_NET
+        if (lan_match && carInfo->fCarClass == cct_CopCar)
+        {
+            uint32 slot = (uint8)carLineup->position - 1u;
+            if (slot < lan_count && lan_drivers[slot].choice / LAN_CARS < 5)
+                stream[38] = lan_drivers[slot].choice / LAN_CARS;
+        }
+#endif
         stream[39] = 0x122;
         stream[40] = streamData.currentCar;
         uint32 color = carInfo->fColorList[(uint8)carLineup->carColor];
@@ -1650,14 +1695,28 @@ sint32 *Front::BuildStream(sint32 *stream)
     tFEStream streamData;
     InitStream(streamData);
     InitPlayerCars(streamData);
+#if USE_NET
+    if (lan_match && streamData.playerCars[0].fCarClass == cct_CopCar)
+        streamData.playerCars[0].fCarClass = cct_BonusCar;
+#endif
     InitTrack(streamData);
     InitTourneyTraffic(streamData);
     InitOpponentCars(streamData);
     InitMissions(streamData);
     InitCopCars(streamData);
     InitPerps(streamData);
-    InitTraffic(streamData);
-    frontEnd.randomSeed = (sint16)ticks;
+#if USE_NET
+    if (lan_match)
+    {
+        streamData.numTraffic = 0;
+        frontEnd.randomSeed = (sint16)lan_seed;
+    }
+    else
+#endif
+    {
+        InitTraffic(streamData);
+        frontEnd.randomSeed = (sint16)ticks;
+    }
     seedrandom(frontEnd.randomSeed);
     for (sint32 colourLoop = 7; colourLoop >= 0; --colourLoop)
         colourChosen[colourLoop] = 0;
@@ -1718,6 +1777,11 @@ sint32 *Front::BuildStream(sint32 *stream)
     for (sint32 j = 0; j < 40; ++j)
         if (frontEnd.FEPlayList[j] != 0) *d++ = j;
     PutStreamPair(d, 0x29, Stattool::ReturnRecordLapTime((sint8)streamData.track.fTrackNumber));
+#if USE_NET
+    if (lan_match)
+        PutStreamPair(d, 0x08, GetLapsForType());
+    else
+#endif
     PutStreamPair(d, 0x08, frontEnd.raceType != 0 || frontEnd.carListType != 0 ? GetLapsForType() : 1);
 
     const bool firstCopCar = streamData.playerCars[0].fCarClass == cct_CopCar;

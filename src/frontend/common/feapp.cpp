@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "xport.h"
+#include "lan.h"
 #include "hd_frontend.h"
 #include "hd_ui.h"
 #include "psx.h"
@@ -457,6 +458,9 @@ tAppCommand tFEApplication::MainLoop(tMenu *newMenu)
     tCarInfo carInfo;
     fInputPlayer = 0;
     PerformMenuInitialization();
+#if USE_NET
+    bool autoLobby = newMenu == &menuDefs->menuMain && (lan_shortcut || lan_active());
+#endif
     uint32 demoLoopLastInputTick = ticks;
     gFlip = 0;
     fPlayer = 0;
@@ -603,6 +607,7 @@ tAppCommand tFEApplication::MainLoop(tMenu *newMenu)
                 {
                     sint16 player = (sint16)input;
                     command[player].type = kMenu_Command_None;
+                    command[player].nextMenu = 0;
                     keyVal[player] = FEInput::GetKeyFromPlayer((tPlayer)player, debounce);
                     if (keyVal[player] != kInput_KeyType_NoKey)
                         fInputPlayer = (char)input;
@@ -626,6 +631,29 @@ tAppCommand tFEApplication::MainLoop(tMenu *newMenu)
                         if (keyVal[player] != kInput_KeyType_AlreadyProcessed)
                             fCurrentMenu[(uint8)fPlayer]->ProcessInput((tPlayer)player, keyVal[player], command[player]);
                     }
+#if USE_NET
+                    if (!player && autoLobby)
+                    {
+                        autoLobby = false;
+                        LanAutoMenu(command[player]);
+                    }
+                    if (!player && lan_active() && command[player].type == kMenu_Command_GoToMenu &&
+                        (command[player].nextMenu == &menuDefs->lanModes ||
+                         (fCurrentMenu[0] == &menuDefs->menuSingleCarSelect && command[player].nextMenu == &menuDefs->menuSingleCarSelect)))
+                    {
+                        if (fCurrentMenu[0] != &menuDefs->menuMain)
+                        {
+                            backDepth[0] = 1;
+                            backList[0][0] = &menuDefs->menuMain;
+                            SetMenu(0, command[player].nextMenu);
+                            continue;
+                        }
+                    }
+                    if (!player && lan_active() && fCurrentMenu[0] == &menuDefs->menuMain &&
+                        command[player].type != kMenu_Command_None && command[player].type != kMenu_Command_StartRace &&
+                        command[player].nextMenu != &menuDefs->lanModes && command[player].nextMenu != &menuDefs->menuSingleCarSelect)
+                        lan_close();
+#endif
                     switch (command[player].type)
                     {
                         case kMenu_Command_GoToMenu:
@@ -766,6 +794,10 @@ tAppCommand tFEApplication::MainLoop(tMenu *newMenu)
                 Redraw();
             if (!firstMenuFrame)
                 menuClock.Consume(1);
+#if USE_NET
+            if (lan_active())
+                demoLoopLastInputTick = tick;
+#endif
             if ((sint32)(tick - demoLoopLastInputTick) > 0xf00)
             {
                 presentation.Finish();

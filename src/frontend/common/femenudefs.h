@@ -107,6 +107,10 @@ public:
     tMenuItemGoToMenuNFS4Button itemOnePlayerSpecialEvents;
 
     tMenuNFS4 menuOnePlayer;
+#if USE_NET
+    tMenuItemGoToMenuNFS4Button lanRace, lanPursuit;
+    tMenuNFS4 lanModes;
+#endif
 
     tMenuItemGoToMenuNFS4Button itemSingleRaceSolo;
 

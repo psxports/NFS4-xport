@@ -1,4 +1,5 @@
 #include "xport.h"
+#include "lan.h"
 #include "psx_gpu.h"
 #ifdef XPORT_XCRT
 #define XCRT_CPP_IMPLEMENTATION
@@ -160,5 +161,11 @@ void xport_main(void)
     }
     xport_present_complete();
 
+#if USE_NET
+    sint32 mode = lan_start();
+    xport_set_exit_code(mode > 0 ? Nfs4Main() : mode < 0);
+    lan_close();
+#else
     xport_set_exit_code(Nfs4Main());
+#endif
 }

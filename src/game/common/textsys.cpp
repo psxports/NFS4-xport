@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "xport.h"
+#include "lan.h"
 #include "eaclib/psx/eaclib.h"
 #include "game/common/paths.h"
 #include "game/common/textsys.h"
@@ -68,6 +69,12 @@ void TextSys::LoadWords(sint32 language)
 char * TextSys::Word(sint32 wordnum)
 {
     FUNCTION_MARKER(0x800B9250, "NFS4.EXE");
+#if USE_NET
+    static char multiplayer[] = "Multiplayer";
+    static char leave[] = "Race Lobby";
+    if (wordnum == LAN_MENU_WORD)
+        return lan_active() ? leave : multiplayer;
+#endif
 
     sint32 recordOffset = ((wordnum * 12) + 8);
     sint32 textOffset;

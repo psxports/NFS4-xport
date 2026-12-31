@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "xport.h"
+#include "lan.h"
 #include "psx_gpu.h"
 #include "vid.h"
 #include "hd.h"
@@ -538,6 +539,9 @@ FramePresentation::FramePresentation(void)
         activeFrame = this;
         gpu_frame_begin();
         xport_poll();
+#if USE_NET
+        lan_poll();
+#endif
         requestedHd = xport_hd != 0;
         if (!requestedHd)
             RestoreOriginal();

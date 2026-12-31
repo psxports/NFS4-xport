@@ -11,6 +11,8 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="ExtensionSettings"><Import Project="$(VCTargetsPath)\BuildCustomizations\masm.props" /></ImportGroup>
   <PropertyGroup>
+    <USE_NET Condition="'$(USE_NET)'==''">1</USE_NET>
+    <UseXcrt Condition="'$(USE_NET)'=='1'">false</UseXcrt>
     <UseXcrt Condition="'$(UseXcrt)'==''">true</UseXcrt>
     <XcrtEnabled Condition="'$(Configuration)'=='Release' and '$(UseXcrt)'=='true'">true</XcrtEnabled>
   </PropertyGroup>
@@ -54,6 +56,12 @@
     <MASM Include="..\..\..\..\xport\src\platform\win\xcrt_x64.asm">
       <ExcludedFromBuild Condition="'$(XcrtEnabled)'!='true' or '$(Platform)'!='x64'">true</ExcludedFromBuild>
     </MASM>
+  </ItemGroup>
+  <Import Project="..\..\..\..\xport\src\platform\win\net.props" />
+  <ItemGroup Condition="'$(USE_NET)'=='1'">
+    <ClCompile Include="..\..\lan.c" />
+    <ClCompile Include="..\..\lan_race.cpp"><CompileAs>CompileAsCpp</CompileAs><AdditionalOptions>/J %(AdditionalOptions)</AdditionalOptions></ClCompile>
+    <ClCompile Include="..\..\lan_menu.cpp"><CompileAs>CompileAsCpp</CompileAs><AdditionalOptions>/J %(AdditionalOptions)</AdditionalOptions></ClCompile>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets"><Import Project="$(VCTargetsPath)\BuildCustomizations\masm.targets" /></ImportGroup>

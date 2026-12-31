@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "xport.h"
+#include "lan.h"
 #include "psx.h"
 #include "eaclib/psx/eaclib.h"
 #include "frontend/psx/movie.h"
@@ -32,6 +33,10 @@ sint32 Movie::Play(char movie)
     uint32 index = (uint8)movie;
     if (index >= 5)
         return -1;
+#if USE_NET
+    if (lan_shortcut || lan_active())
+        return 0;
+#endif
     char path[80];
     sprintf(path, "DATA/MOVIES/%s", movienames[index]);
     if (!xport_fmv_set_native_source(path, preparedMovieNames[index]))

@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "xport.h"
+#include "lan.h"
 #include "eaclib/psx/eaclib.h"
 #include "game/common/gmesetup.h"
 #include "game/common/paths.h"
@@ -34,6 +35,9 @@ void Loading::DrawLoadingScreen(void)
 
 void Loading::UpdateLoadingScreen(sint32 checkpoint)
 {
+#if USE_NET
+    lan_poll();
+#endif
     FUNCTION_MARKER(0x800DB200, "NFS4.EXE");
     if (checkpoint == 1 && smallShapeFile == 0)
     {

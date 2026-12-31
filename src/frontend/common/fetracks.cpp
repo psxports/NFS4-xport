@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "xport.h"
+#include "lan.h"
 #include "eaclib/psx/eaclib.h"
 #include "frontend/common/femenu.h"
 #include "frontend/common/fetracks.h"
@@ -45,6 +46,15 @@ struct tTrackInformation
     sint32 fRotate;
 };
 
+#if USE_NET
+sint16 LanTrackWord(uint32 stage)
+{
+    if (!trackManager.fTracks || stage >= trackManager.fNumTracks)
+        return -1;
+    return 213 + (sint8)trackManager.fTracks[stage].fTrackID;
+}
+#endif
+
 struct tSaveTrackInfo
 {
     uint8 fTrackActivated[16];
@@ -84,6 +94,10 @@ void tTrackManager::GetTrack(sint16 trackNumber, tTrackInformation &trackInfo)
     FUNCTION_MARKER(0x80021AA4, "FRONT.BIN");
     blockmove(&fTracks[trackNumber], &trackInfo, 48);
     trackInfo.fAvailable = (uint8)fAvailableTracks[(sint8)trackInfo.fTrackID];
+#if USE_NET
+    if (lan_active())
+        trackInfo.fAvailable = 1;
+#endif
 }
 
 void tTrackManager::LoadDescription(void)
@@ -189,6 +203,10 @@ void tListIteratorTrack::Decrement(tPlayer atIndex)
 sint32 tListIteratorTrack::ValidTrack(char track)
 {
     FUNCTION_MARKER(0x80021F50, "FRONT.BIN");
+#if USE_NET
+    if (lan_active())
+        return (uint8)track < fTrackManager->fNumTracks;
+#endif
     tTrackInformation *trackInfo = &fTrackManager->fTracks[track];
     sint32 trackID = (sint8)trackInfo->fTrackID;
     sint32 result = fTrackManager->fAvailableTracks[trackID];

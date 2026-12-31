@@ -2,6 +2,7 @@ PROJECT_ROOT := $(abspath ../../..)
 SHORT_NAME := NFS4
 FULL_NAME := Need for Speed: High Stakes
 CONFIG ?= Release
+USE_NET ?= 1
 
 APP_SOURCES := $(filter-out $(PROJECT_ROOT)/src/platform/%,$(wildcard \
 	$(PROJECT_ROOT)/src/*.cpp \

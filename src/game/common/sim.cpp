@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include "xport.h"
+#include "lan.h"
 #include "hd.h"
 #include "eaclib/psx/eaclib.h"
 #include "game/common/aicop.h"
@@ -262,6 +263,10 @@ void Sim::MainGameLoop(void)
     quitType = 1;
     uint64 tick;
     Render::ResetState();
+#if USE_NET
+    if (lan_match)
+        LanBeginRace();
+#endif
     xport_frame_fract_ex(&tick, 128);
     FrameClock clock;
     clock.Reset(tick);
@@ -279,6 +284,10 @@ void Sim::MainGameLoop(void)
         }
         FramePresentation presentation;
         systemtask(0);
+#if USE_NET
+        if (lan_match)
+            LanSync(true);
+#endif
         sint32 interfaceTime = simGlobal.time32Hz;
         if ((Input::gTime - simGlobal.time32Hz) > 16)
             simGlobal.time32Hz = Input::gTime;
@@ -396,6 +405,10 @@ void Sim::MainGameLoop(void)
                 if (!firstFrame)
                     clock.Consume(2);
                 hd_set_logic_cursor(clock.ProcessedTick());
+#if USE_NET
+                if (lan_match)
+                    LanSync(false);
+#endif
                 Render::UpdateState(true);
                 simVar.currentClockTicks = (simVar.currentClockTicks + 1);
                 advanced = true;

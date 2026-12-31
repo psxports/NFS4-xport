@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "xport.h"
+#include "lan.h"
 #include "psx.h"
 #include "eaclib/psx/eaclib.h"
 #include "eaclib/psx/nfile.h"
@@ -405,6 +406,15 @@ sint32 Nfs4Main(void)
             simVar.restartGame = 0;
             Nfs2::ResetGame();
             Sim::MainGameLoop();
+#if USE_NET
+            if (lan_match)
+            {
+                LanEndRace();
+                simVar.restartGame = 0;
+                quitType = 1;
+                break;
+            }
+#endif
             {
                 FramePresentationHold presentationHold;
                 if (GameSetup::gData.replayMode < 2 || GameSetup::gData.instantReplay != 0)
