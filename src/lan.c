@@ -4,7 +4,7 @@
 #include <string.h>
 
 static const NET_SESSION_CONFIG config = {
-    "nfs4", "N4RM", "N4PK", "N4LN", 5, 10, LAN_CARS * 10, 0x4e344c4e, 38494, xport_frame, 0, 1
+    "nfs4", "N4RM", "N4PK", "N4LN", 8, 10, LAN_CARS * 10, 0x4e344c4e, 38494, xport_frame, 0, 1, NET_SESSION_SPARSE
 };
 NET_SESSION *lan_room;
 const char *lan_shortcut;
